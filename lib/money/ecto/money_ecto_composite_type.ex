@@ -270,9 +270,9 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     ### Arguments
 
-    * `money1` is any `t:Money.t/0`
+    * `money1` is any `t:Money.t/0` or `nil`
 
-    * `money2` is any `t:Money.t/0`
+    * `money2` is any `t:Money.t/0` or `nil`
 
     * `params` which is ignored.
 
@@ -282,6 +282,13 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     """
     @impl Ecto.ParameterizedType
+    # Ecto compares a field's current value with the cast one, and either
+    # may be nil: a new record, or a field being cleared. Money.equal?/2
+    # raises for nil from ex_money 6.5.
+    def equal?(nil, nil, _params), do: true
+    def equal?(nil, _money2, _params), do: false
+    def equal?(_money1, nil, _params), do: false
+
     def equal?(money1, money2, _params) do
       Money.equal?(money1, money2)
     end

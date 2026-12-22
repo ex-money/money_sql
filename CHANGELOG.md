@@ -2,6 +2,12 @@
 
 **Note** That `money_sql` is supported on Elixir 1.17 and later only.
 
+## Money_SQL v2.2.1
+
+### Fixed
+
+* `Money.Ecto.Composite.Type.equal?/2,3` and `Money.Ecto.Map.Type.equal?/2,3` compare `nil` with a money as unequal and `nil` with `nil` as equal, where they raised `ArgumentError` with ex_money 6.5, whose `Money.equal?/2` refuses anything that is not a money. Ecto calls them on every cast with the field's current value, so a changeset that set a money field on a new record, or cleared one, raised.
+
 ## Money_SQL v2.2.0
 
 This is the changelog for Money_SQL v2.2.0 released on October 30th, 2026.

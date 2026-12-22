@@ -93,6 +93,24 @@ defmodule Money.Ecto.EdgeCaseTest do
       refute Composite.equal?(Money.new(:USD, 100), Money.new(:USD, 200))
     end
 
+    test "nil compares equal only to nil" do
+      assert Composite.equal?(nil, nil)
+      refute Composite.equal?(nil, Money.new(:USD, 100))
+      refute Composite.equal?(Money.new(:USD, 100), nil)
+      refute Map.equal?(nil, Money.new(:USD, 100))
+    end
+
+    test "a changeset casts a money into a nil field and nil into a money field" do
+      types = %{price: Ecto.ParameterizedType.init(Composite, [])}
+      money = Money.new(:USD, 100)
+
+      changeset = Ecto.Changeset.cast({%{price: nil}, types}, %{price: money}, [:price])
+      assert changeset.changes.price == money
+
+      changeset = Ecto.Changeset.cast({%{price: money}, types}, %{price: nil}, [:price])
+      assert changeset.changes == %{price: nil}
+    end
+
     test "embeds the dumped form" do
       assert Composite.embed_as(:json) == :dump
       assert Composite.embed_as(:json, @params) == :dump
