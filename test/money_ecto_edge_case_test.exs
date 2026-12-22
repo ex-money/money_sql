@@ -1,6 +1,8 @@
 defmodule Money.Ecto.EdgeCaseTest do
   use ExUnit.Case, async: true
 
+  doctest Money.Ecto.Composite.Type
+
   alias Money.Ecto.Composite.Type, as: Composite
   alias Money.Ecto.Map.Type, as: Map
 
@@ -19,6 +21,14 @@ defmodule Money.Ecto.EdgeCaseTest do
     test "loads nil and refuses a non-tuple" do
       assert Composite.load(nil, nil, []) == {:ok, nil}
       assert Composite.load("USD 100", nil, []) == :error
+    end
+
+    # A composite value can hold NULL in either column.
+    test "refuses a tuple whose currency or amount is nil or not valid" do
+      assert Composite.load({nil, Decimal.new(100)}, nil, []) == :error
+      assert Composite.load({nil, nil}, nil, []) == :error
+      assert Composite.load({"USD", nil}, nil, []) == :error
+      assert Composite.load({840, Decimal.new(100)}, nil, []) == :error
     end
   end
 
@@ -93,24 +103,6 @@ defmodule Money.Ecto.EdgeCaseTest do
       refute Composite.equal?(Money.new(:USD, 100), Money.new(:USD, 200))
     end
 
-    test "nil compares equal only to nil" do
-      assert Composite.equal?(nil, nil)
-      refute Composite.equal?(nil, Money.new(:USD, 100))
-      refute Composite.equal?(Money.new(:USD, 100), nil)
-      refute Map.equal?(nil, Money.new(:USD, 100))
-    end
-
-    test "a changeset casts a money into a nil field and nil into a money field" do
-      types = %{price: Ecto.ParameterizedType.init(Composite, [])}
-      money = Money.new(:USD, 100)
-
-      changeset = Ecto.Changeset.cast({%{price: nil}, types}, %{price: money}, [:price])
-      assert changeset.changes.price == money
-
-      changeset = Ecto.Changeset.cast({%{price: money}, types}, %{price: nil}, [:price])
-      assert changeset.changes == %{price: nil}
-    end
-
     test "embeds the dumped form" do
       assert Composite.embed_as(:json) == :dump
       assert Composite.embed_as(:json, @params) == :dump
@@ -147,6 +139,108 @@ defmodule Money.Ecto.EdgeCaseTest do
     test "delegates equality and embedding to the composite type" do
       assert Map.equal?(Money.new(:USD, 100), Money.new(:USD, 100))
       assert Map.embed_as(:json) == :dump
+    end
+  end
+
+  # Ecto calls `equal?/3` with a field's current and new values, and neither
+  # need be a money. `Money.equal?/2` raises for such a value from ex_money 6.5.
+  for type <- [Composite, Map] do
+    describe "#{inspect(type)} equality" do
+      @type_module type
+
+      test "nil is equal only to nil" do
+        money = Money.new(:USD, 100)
+
+        for arguments <- [[nil, nil], [nil, nil, @params]] do
+          assert apply(@type_module, :equal?, arguments)
+        end
+
+        for arguments <- [
+              [nil, money],
+              [money, nil],
+              [nil, money, @params],
+              [money, nil, @params]
+            ] do
+          refute apply(@type_module, :equal?, arguments)
+        end
+      end
+
+      test "a value that is not a money is equal only to itself" do
+        money = Money.new(:USD, 100)
+
+        for value <- [
+              "junk",
+              100,
+              Decimal.new(100),
+              %{"currency" => "USD", "amount" => "100"},
+              []
+            ] do
+          assert @type_module.equal?(value, value, @params)
+          refute @type_module.equal?(value, money, @params)
+          refute @type_module.equal?(money, value, @params)
+          refute @type_module.equal?(value, nil, @params)
+          refute @type_module.equal?(nil, value, @params)
+        end
+      end
+
+      test "a money with a nil amount is equal only to itself" do
+        money = %Money{currency: :USD, amount: nil}
+
+        assert @type_module.equal?(money, money, @params)
+        refute @type_module.equal?(money, %Money{currency: :AUD, amount: nil}, @params)
+        refute @type_module.equal?(money, Money.new(:USD, 0), @params)
+        refute @type_module.equal?(Money.new(:USD, 0), money, @params)
+        refute @type_module.equal?(money, nil, @params)
+      end
+
+      test "monies in different currencies are not equal" do
+        refute @type_module.equal?(Money.new(:USD, 100), Money.new(:AUD, 100), @params)
+      end
+
+      test "casts whatever the field's current value is" do
+        types = %{price: Ecto.ParameterizedType.init(@type_module, [])}
+        money = Money.new(:USD, 100)
+
+        for current <- [nil, "junk", Money.new(:USD, 1), %Money{currency: :USD, amount: nil}] do
+          changeset = Ecto.Changeset.cast({%{price: current}, types}, %{price: money}, [:price])
+          assert changeset.changes == %{price: money}
+        end
+
+        for current <- ["junk", money, %Money{currency: :USD, amount: nil}] do
+          changeset = Ecto.Changeset.cast({%{price: current}, types}, %{price: nil}, [:price])
+          assert changeset.changes == %{price: nil}
+        end
+
+        for {current, new} <- [{nil, nil}, {money, Money.new(:USD, "100.00")}] do
+          changeset = Ecto.Changeset.cast({%{price: current}, types}, %{price: new}, [:price])
+          assert changeset.changes == %{}
+        end
+      end
+
+      test "changes a field to a value that is not a money" do
+        types = %{price: Ecto.ParameterizedType.init(@type_module, [])}
+        money = Money.new(:USD, 100)
+
+        for new <- ["junk", nil, %Money{currency: :USD, amount: nil}] do
+          changeset = Ecto.Changeset.change({%{price: money}, types}, price: new)
+          assert changeset.changes == %{price: new}
+        end
+      end
+
+      test "compares arrays that hold nil" do
+        type = {:array, Ecto.ParameterizedType.init(@type_module, [])}
+        money = Money.new(:USD, 100)
+
+        assert Ecto.Type.equal?(type, [nil, money], [nil, Money.new(:USD, "100.00")])
+        refute Ecto.Type.equal?(type, [nil, money], [money, nil])
+        refute Ecto.Type.equal?(type, [money], [nil])
+        refute Ecto.Type.equal?(type, nil, [money])
+
+        changeset =
+          Ecto.Changeset.cast({%{prices: [nil]}, %{prices: type}}, %{prices: [money]}, [:prices])
+
+        assert changeset.changes == %{prices: [money]}
+      end
     end
   end
 

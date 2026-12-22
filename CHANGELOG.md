@@ -4,9 +4,13 @@
 
 ## Money_SQL v2.2.1
 
+This is the changelog for Money_SQL v2.2.1 released on December 22nd, 2026.
+
 ### Fixed
 
-* `Money.Ecto.Composite.Type.equal?/2,3` and `Money.Ecto.Map.Type.equal?/2,3` compare `nil` with a money as unequal and `nil` with `nil` as equal, where they raised `ArgumentError` with ex_money 6.5, whose `Money.equal?/2` refuses anything that is not a money. Ecto calls them on every cast with the field's current value, so a changeset that set a money field on a new record, or cleared one, raised.
+* `Money.Ecto.Composite.Type.equal?/2,3` and `Money.Ecto.Map.Type.equal?/2,3` accept `nil` and any other term, where with ex_money 6.5 they raised `ArgumentError` when a changeset set a money on a new record or cleared one. Thanks to @stefanluptak for the fix in #47.
+
+* `Money.Ecto.Composite.Type.load/3` returns `:error` for a value whose currency is not a string, such as a composite with a `NULL` currency, where it raised `FunctionClauseError`.
 
 ## Money_SQL v2.2.0
 

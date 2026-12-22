@@ -20,30 +20,43 @@ defmodule Money.Validate do
   This function, including its options, is designed to
   mirror the function `Ecto.Changeset.validate_number/3`.
 
-  ## Options
+  ### Arguments
 
-    * `:less_than`
-    * `:greater_than`
-    * `:less_than_or_equal_to`
-    * `:greater_than_or_equal_to`
-    * `:equal_to`
-    * `:not_equal_to`
-    * `:message` - the message on failure, defaults to one of:
-      * "must be less than %{money}"
-      * "must be greater than %{money}"
-      * "must be less than or equal to %{money}"
-      * "must be greater than or equal to %{money}"
-      * "must be equal to %{money}"
-      * "must be not equal to %{money}"
+  * `changeset` is any `t:Ecto.Changeset.t/0`.
 
-  ## Examples
+  * `field` is the name of a money field in the changeset.
 
-    validate_money(changeset, :value, less_than: Money.new(:USD, 200))
-    validate_money(changeset, :value, less_than_or_equal_to: Money.new(:USD, 200)
-    validate_money(changeset, :value, less_than_or_equal_to: Money.new(:USD, 100))
-    validate_money(changeset, :value, greater_than: Money.new(:USD, 50))
-    validate_money(changeset, :value, greater_than_or_equal_to: Money.new(:USD, 50))
-    validate_money(changeset, :value, greater_than_or_equal_to: Money.new(:USD, 100))
+  * `opts` is a keyword list of options.
+
+  ### Options
+
+  * `:less_than` is the money the value must be less than.
+
+  * `:greater_than` is the money the value must be greater than.
+
+  * `:less_than_or_equal_to` is the money the value must not exceed.
+
+  * `:greater_than_or_equal_to` is the money the value must not be below.
+
+  * `:equal_to` is the money the value must equal.
+
+  * `:not_equal_to` is the money the value must not equal.
+
+  * `:message` is the message on failure. The default describes the
+    comparison, such as `"must be less than %{money}"`.
+
+  ### Returns
+
+  * The changeset, with an error added for `field` if the value fails a
+    comparison or its currency differs from the option's.
+
+  * Raises `ArgumentError` if the value or an option's value is not a
+    `t:Money.t/0`, or if an option is not known.
+
+  ### Examples
+
+      validate_money(changeset, :value, less_than: Money.new(:USD, 200))
+      validate_money(changeset, :value, greater_than_or_equal_to: Money.new(:USD, 50))
 
   """
   @spec validate_money(Ecto.Changeset.t(), atom, Keyword.t()) :: Ecto.Changeset.t()

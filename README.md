@@ -169,7 +169,7 @@ CAST(JSON_EXTRACT(amount_map, '$.amount') AS DECIMAL(20, 8)) AS amount;
 
 ## Casting Money with Changesets
 
-Then the schema type is `Money.Ecto.Composite.Type` then any option that is applicable to `Money.parse/2` or `Money.new/3` can be added to the field definition. These options will then be applied when `Money.Ecto.Composite.Type.cast/2` or `Money.Ecto.Composite.Type.load/3` is called. These functions are called with loading data from the database or when calling `Ecto.Changeset.cast/3` is called. Typically this is useful to:
+When the schema type is `Money.Ecto.Composite.Type` then any option that is applicable to `Money.parse/2` or `Money.new/3` can be added to the field definition. These options will then be applied when `Money.Ecto.Composite.Type.cast/2` or `Money.Ecto.Composite.Type.load/3` is called. These functions are called when loading data from the database and when `Ecto.Changeset.cast/3` is called. Typically this is useful to:
 
 1. Apply a default currency to a field input representing a money amount.
 2. Add formatting options to the returned `t:Money` that will be applied when calling `Money.to_string/2`
@@ -210,7 +210,7 @@ end
 
 ### Embedded schema example
 
-Embedded schemas are represented in Postgres as a `jsobn` data type which, in Elixir, is represented as a map. Therefore to include money fields in an embedded scheam, the `Money.Ecto.Map.Type` is used. Here is an example schema, extending the previous example:
+Embedded schemas are represented in Postgres as a `jsonb` data type which, in Elixir, is represented as a map. Therefore to include money fields in an embedded schema, the `Money.Ecto.Map.Type` is used. Here is an example schema, extending the previous example:
 
 ```elixir
 defmodule Organization do
@@ -295,7 +295,7 @@ Support for some aggregate functions that operate on the `Money.t/0` type. Curre
   [#Money<:USD, 600>]
 ```
 
-The function `Repo.aggregate/3` can also be used. However at least [ecto version 3.2.4](https://hex/pm/packages/ecto/3.2.4) is required for this to work correctly for custom ecto types such as `:money_with_currency`.
+The function `Repo.aggregate/3` can also be used. However at least [ecto version 3.2.4](https://hex.pm/packages/ecto/3.2.4) is required for this to work correctly for custom ecto types such as `:money_with_currency`.
 
 ```elixir
   iex> Repo.aggregate(Item, :sum, :price)
@@ -332,7 +332,7 @@ The function `Repo.aggregate/3` can also be used. However at least [ecto version
   [#Money<:USD, 600>]
 ```
 
-The function `Repo.aggregate/3` can also be used. However at least [ecto version 3.2.4](https://hex/pm/packages/ecto/3.2.4) is required for this to work correctly for custom ecto types such as `:money_with_currency`.
+The function `Repo.aggregate/3` can also be used. However at least [ecto version 3.2.4](https://hex.pm/packages/ecto/3.2.4) is required for this to work correctly for custom ecto types such as `:money_with_currency`.
 
 ```elixir
   iex> Repo.aggregate(Item, :min, :price)
@@ -397,4 +397,4 @@ Since `:money_with_currency` is a composite type, the default `order_by` results
 
 ## License
 
-Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.2.0/LICENSE.md).
+Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.2.1/LICENSE.md).

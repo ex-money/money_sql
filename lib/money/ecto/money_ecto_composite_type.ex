@@ -47,7 +47,7 @@ if Code.ensure_loaded?(Ecto.Type) do
       {:ok, nil}
     end
 
-    def load({currency, amount}, _loader, params) do
+    def load({currency, amount}, _loader, params) when is_binary(currency) do
       currency = String.trim_trailing(currency)
 
       with {:ok, currency_code} <- Money.validate_currency(currency),
@@ -109,7 +109,7 @@ if Code.ensure_loaded?(Ecto.Type) do
     @doc """
     Casts user input into `t:Money.t/0` struct.
 
-    See `Money,Ecto.Composite.Type.cast/2`.
+    See `Money.Ecto.Composite.Type.cast/2`.
 
     """
     def cast(money) do
@@ -151,7 +151,10 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     * `{:ok, money}` or
 
-    * `:error`
+    * `{:error, exception: module, message: message}` if the currency,
+      the amount or an option is not valid, or
+
+    * `:error` if `money` is none of the forms above.
 
     ### Notes
 
@@ -248,49 +251,75 @@ if Code.ensure_loaded?(Ecto.Type) do
     def embed_as(_term, _params), do: :dump
 
     @doc """
-    Compares two money structs and return an boolean
+    Compares two values of a money field and returns a boolean
     indicating if they are equal or not.
+
+    See `Money.Ecto.Composite.Type.equal?/3`.
 
     ### Arguments
 
-    * `money1` is any `t:Money.t/0`
+    * `money1` is any `t:Money.t/0`, `nil` or any other term.
 
-    * `money2` is any `t:Money.t/0`
+    * `money2` is any `t:Money.t/0`, `nil` or any other term.
 
     ### Returns
 
     * `true` or `false`.
 
+    ### Examples
+
+        iex> Money.Ecto.Composite.Type.equal?(Money.new(:USD, 100), Money.new(:USD, "100.00"))
+        true
+
+        iex> Money.Ecto.Composite.Type.equal?(nil, Money.new(:USD, 100))
+        false
+
     """
-    def equal?(money1, money2), do: equal?(money1, money2, [])
+    def equal?(money1, money2) do
+      equal?(money1, money2, [])
+    end
 
     @doc """
-    Compares two money structs and return an boolean
+    Compares two values of a money field and returns a boolean
     indicating if they are equal or not.
+
+    Ecto calls this function whenever it casts or changes a field, with
+    the field's current value and the new one. Either may be `nil` or,
+    since `Ecto.Changeset.change/2` does not cast, something that is not
+    a money, so this function accepts any term and never raises.
 
     ### Arguments
 
-    * `money1` is any `t:Money.t/0` or `nil`
+    * `money1` is any `t:Money.t/0`, `nil` or any other term.
 
-    * `money2` is any `t:Money.t/0` or `nil`
+    * `money2` is any `t:Money.t/0`, `nil` or any other term.
 
     * `params` which is ignored.
 
     ### Returns
 
-    * `true` or `false`.
+    * `true` or `false`. Two monies with decimal amounts are compared
+      with `Money.equal?/2`, so `100` and `100.00` in one currency are
+      equal. Anything else is compared with `==/2`.
+
+    ### Examples
+
+        iex> Money.Ecto.Composite.Type.equal?(Money.new(:USD, 100), Money.new(:USD, "100.00"), [])
+        true
+
+        iex> Money.Ecto.Composite.Type.equal?(Money.new(:USD, 100), "junk", [])
+        false
 
     """
     @impl Ecto.ParameterizedType
-    # Ecto compares a field's current value with the cast one, and either
-    # may be nil: a new record, or a field being cleared. Money.equal?/2
-    # raises for nil from ex_money 6.5.
-    def equal?(nil, nil, _params), do: true
-    def equal?(nil, _money2, _params), do: false
-    def equal?(_money1, nil, _params), do: false
-
-    def equal?(money1, money2, _params) do
+    def equal?(%Money{amount: %Decimal{}} = money1, %Money{amount: %Decimal{}} = money2, _params) do
       Money.equal?(money1, money2)
+    end
+
+    # From ex_money 6.5 `Money.equal?/2` raises for anything that is not a
+    # money with a decimal amount.
+    def equal?(money1, money2, _params) do
+      money1 == money2
     end
   end
 end
