@@ -67,4 +67,29 @@ defmodule Money.Changeset.Test do
       validate_money(non_money_changeset(), :employee_count, less_than: 200)
     end
   end
+
+  test "an amount that cannot be compared is a changeset error" do
+    for amount <- [nil, Decimal.new("NaN")] do
+      money = %Money{currency: :USD, amount: amount}
+      changeset = Ecto.Changeset.change(%Organization{}, value: money)
+      changeset = validate_money(changeset, :value, less_than: Money.new(:USD, 200))
+
+      assert [value: {message, [validation: :money, kind: :less_than, money: _]}] =
+               changeset.errors
+
+      assert is_binary(message)
+    end
+  end
+
+  test "an unknown option raises and lists the supported options" do
+    assert_raise ArgumentError, ~r/unknown option :below .*:less_than_or_equal_to/s, fn ->
+      validate_money(test_changeset(), :value, below: Money.new(:USD, 200))
+    end
+  end
+
+  test "a target that cannot be converted to a string is named in the error" do
+    assert_raise ArgumentError, ~r/target_value: \{:USD, 200\}/, fn ->
+      validate_money(non_money_changeset(), :employee_count, less_than: {:USD, 200})
+    end
+  end
 end

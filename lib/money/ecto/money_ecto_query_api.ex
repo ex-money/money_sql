@@ -10,7 +10,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
         use Money.Ecto.Query.API
 
     The default usage is designed to work with the `Money.Ecto.Composite.Type`
-    implementation for Postgres databases. Altenative impkmentations can be
+    implementation for Postgres databases. Alternative implementations can be
     made that comply with the `Money.Ecto.Query.API` behaviour. In that case
 
         use Money.Ecto.Query.API, adapter: MyAdapterModule
@@ -38,6 +38,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     If for some reason you use `Map` type with `Postgres`, helpers are still available
     with `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.Postgres`
+
     """
 
     @doc """
@@ -100,15 +101,26 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     @doc """
     `Ecto.Query.API` helper, allowing to filter records having the same currency.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `currency` is a three-letter currency code, as an atom or a string.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
     ...> |> where([o], currency_eq(o.payroll, :AUD))
     ...> |> select([o], o.payroll)
     ...> |> Repo.all()
-    [Money.new(:AUD, "50"), Money.new(:AUD, "70")
+    [Money.new(:AUD, "50"), Money.new(:AUD, "70")]
     ```
+
     """
     defmacro currency_eq(field, currency) when is_atom(currency) do
       currency = currency |> to_string() |> String.upcase()
@@ -126,15 +138,26 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     @doc """
     `Ecto.Query.API` helper, allowing to filter records having the same amount.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `amount` is an integer.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
     ...> |> where([o], amount_eq(o.payroll, 100))
     ...> |> select([o], o.payroll)
     ...> |> Repo.all()
-    [Money.new(:EUR, "100"), Money.new(:USD, "100")
+    [Money.new(:EUR, "100"), Money.new(:USD, "100")]
     ```
+
     """
     defmacro amount_eq(field, amount) when is_integer(amount) do
       quote do
@@ -145,15 +168,26 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     @doc """
     `Ecto.Query.API` helper, allowing to filter records having the same amount and currency.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `money` is any `t:Money.t/0`.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
-    ...> |> where([o], money_eq(o.payroll, Money.new!(100, :USD)))
+    ...> |> where([o], money_eq(o.payroll, Money.new!(:USD, 100)))
     ...> |> select([o], o.payroll)
     ...> |> Repo.all()
     [Money.new(:USD, "100"), Money.new(:USD, "100")]
     ```
+
     """
     defmacro money_eq(field, money) do
       quote do
@@ -166,7 +200,17 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     `Ecto.Query.API` helper, allowing to filter records having one
     of currencies given as an argument.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `currencies` is a list of currency codes, as atoms or strings.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
@@ -175,6 +219,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ...> |> Repo.all()
     [Money.new(:EUR, "100"), Money.new(:USD, "100")]
     ```
+
     """
     defmacro currency_in(field, currencies) when is_list(currencies) do
       currencies = currencies |> Enum.map(&to_string/1) |> Enum.map(&String.upcase/1)
@@ -188,9 +233,18 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     `Ecto.Query.API` helper, allowing to filter records having the amount
     in the range given as an argument.
 
-    Accepts `[min, max]`, `{min. max}`, and `min..max` as a range.
+    ### Arguments
 
-    _Example:_
+    * `field` is the money field, such as `o.payroll`.
+
+    * `range` is `[min, max]`, `{min, max}` or `min..max`. Both ends are
+      included.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
@@ -199,6 +253,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ...> |> Repo.all()
     [Money.new(:EUR, "100"), Money.new(:USD, "100")]
     ```
+
     """
     defmacro amount_in(field, [min, max]),
       do: do_amount_in(field, min, max)
@@ -233,7 +288,17 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     `Ecto.Query.API` helper, allowing to filter records having the amount
     greater than or equal to the one given as an argument.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `num` is the least amount to match.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
@@ -242,6 +307,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ...> |> Repo.all()
     [Money.new(:AUD, "90"), Money.new(:USD, "100")]
     ```
+
     """
     defmacro amount_ge(field, num) do
       quote do
@@ -253,7 +319,17 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     `Ecto.Query.API` helper, allowing to filter records having the amount
     less than or equal to the one given as an argument.
 
-    _Example:_
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `num` is the greatest amount to match.
+
+    ### Returns
+
+    * A query expression that is true for the matching records.
+
+    ### Example
 
     ```elixir
     iex> Organization
@@ -262,6 +338,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ...> |> Repo.all()
     [Money.new(:EUR, "100"), Money.new(:USD, "110")]
     ```
+
     """
     defmacro amount_le(field, num) do
       quote do
@@ -273,7 +350,19 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     `Ecto.Query.API` helper, allowing to aggregate by currency, summing amount.
     For more sophisticated aggregation, resort to raw `fragment`.
 
-    _Example:_
+    ### Arguments
+
+    * `query` is any `t:Ecto.Queryable.t/0`.
+
+    * `binding` is the query binding, such as `[o]`.
+
+    * `field` is the money field, such as `o.payroll`.
+
+    ### Returns
+
+    * A query that selects one money for each currency.
+
+    ### Example
 
     ```elixir
     iex> Organization
@@ -282,6 +371,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ...> |> Repo.all()
     [Money.new(:EUR, "100"), Money.new(:USD, "210")]
     ```
+
     """
     defmacro total_by(query, binding, field) do
       quote do
@@ -293,18 +383,33 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     end
 
     @doc """
-    `Ecto.Query.API` helper, allowing to aggregate by currency, suming amount.
+    `Ecto.Query.API` helper, allowing to aggregate by currency, summing amount.
     Same as `total_by/3`, but for the single currency only.
 
-    _Example:_
+    ### Arguments
+
+    * `query` is any `t:Ecto.Queryable.t/0`.
+
+    * `binding` is the query binding, such as `[o]`.
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `currency` is the currency code to total, as an atom or a string.
+
+    ### Returns
+
+    * A query that selects one money, the total in `currency`.
+
+    ### Example
 
     ```elixir
     iex> Organization
     ...> |> where([o], o.name == ^"Lemon Inc.")
     ...> |> total_by([o], o.payroll, :USD)
     ...> |> Repo.one()
-    [Money.new(:USD, "210")]
+    Money.new(:USD, "210")
     ```
+
     """
     defmacro total_by(query, binding, field, currency) do
       currency = currency |> to_string() |> String.upcase() |> List.wrap()

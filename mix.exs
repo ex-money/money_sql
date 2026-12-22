@@ -1,7 +1,7 @@
 defmodule Money.Sql.Mixfile do
   use Mix.Project
 
-  @version "2.2.1"
+  @version "2.3.0"
   @source_url "https://github.com/ex-money/money_sql"
 
   def project do
@@ -22,7 +22,7 @@ defmodule Money.Sql.Mixfile do
       elixirc_paths: elixirc_paths(Mix.env()),
       dialyzer: [
         ignore_warnings: ".dialyzer_ignore_warnings",
-        plt_add_apps: ~w(inets jason mix ecto ecto_sql eex)a,
+        plt_add_apps: ~w(inets mix ecto ecto_sql eex)a,
         flags: [
           :error_handling,
           :unknown,
@@ -108,8 +108,8 @@ defmodule Money.Sql.Mixfile do
 
   defp deps do
     [
-      {:ex_money, "~> 6.3"},
-      {:localize_sql, "~> 1.1"},
+      {:ex_money, "~> 6.5"},
+      {:localize_sql, "~> 2.1"},
       {:dialyxir, "~> 1.0", only: [:dev], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test},
@@ -120,8 +120,7 @@ defmodule Money.Sql.Mixfile do
       # {:myxql, "~> 0.7", only: :test, optional: true},
       {:benchee, "~> 1.0", optional: true, only: :dev},
       {:exprof, "~> 0.2", only: :dev, runtime: false},
-      {:ex_doc, "~> 0.22", only: [:dev, :test, :release]},
-      {:earmark, "~> 1.4", only: [:dev, :test, :release]}
+      {:ex_doc, "~> 0.22", only: [:dev, :test, :release]}
     ] ++ maybe_json_polyfill()
   end
 

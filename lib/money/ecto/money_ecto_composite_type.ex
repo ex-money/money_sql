@@ -62,19 +62,20 @@ if Code.ensure_loaded?(Ecto.Type) do
       :error
     end
 
-    # Dumping to the database.  We make the assumption that
-    # since we are dumping from %Money{} structs that the
-    # data is ok.
+    # Dumping to the database. A money is refused if it could not be
+    # loaded again: one with no currency, or whose amount is not a finite
+    # decimal (`:coef` is `:NaN` or `:inf` for the others).
 
     @doc false
     @impl Ecto.ParameterizedType
     def dump(money, dumper \\ nil, params \\ [])
 
-    def dump(%Money{} = money, dumper, _params) do
+    def dump(%Money{currency: currency, amount: %Decimal{coef: coef}} = money, dumper, _params)
+        when not is_nil(currency) and is_integer(coef) do
       if embedded_dump?(dumper) do
         Money.Ecto.Map.Type.dump(money)
       else
-        {:ok, {to_string(money.currency), money.amount}}
+        {:ok, {to_string(currency), money.amount}}
       end
     end
 
@@ -175,7 +176,10 @@ if Code.ensure_loaded?(Ecto.Type) do
       {:ok, nil}
     end
 
-    def cast(%Money{} = money, _params) do
+    # Any other `t:Money.t/0`, such as one with a `nil` amount, is cast as a
+    # map with the same keys is, below.
+    def cast(%Money{currency: currency, amount: %Decimal{coef: coef}} = money, _params)
+        when not is_nil(currency) and is_integer(coef) do
       {:ok, money}
     end
 

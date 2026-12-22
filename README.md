@@ -27,7 +27,7 @@ Money_SQL implements a set of functions to store and retrieve data structured as
 ```elixir
 def deps do
   [
-    {:ex_money_sql, "~> 2.2"},
+    {:ex_money_sql, "~> 2.3"},
     ...
   ]
 end
@@ -397,4 +397,4 @@ Since `:money_with_currency` is a composite type, the default `order_by` results
 
 ## License
 
-Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.2.1/LICENSE.md).
+Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.3.0/LICENSE.md).

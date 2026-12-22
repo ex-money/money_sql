@@ -142,6 +142,43 @@ defmodule Money.Ecto.EdgeCaseTest do
     end
   end
 
+  # A money that would dump but not load leaves a row that cannot be read.
+  for type <- [Composite, Map] do
+    describe "#{inspect(type)} dump and cast of a malformed money" do
+      @type_module type
+
+      test "dump refuses a money that could not be loaded" do
+        for amount <- [nil, 5, 1.5, "7", Decimal.new("NaN"), Decimal.new("-Infinity")] do
+          assert @type_module.dump(%Money{currency: :USD, amount: amount}, nil, @params) == :error
+        end
+
+        money = %Money{currency: nil, amount: Decimal.new(1)}
+        assert @type_module.dump(money, nil, @params) == :error
+      end
+
+      test "a dumped money loads as the same money" do
+        for amount <- ["0", "-1.50", "100.00", "1E+40", "1E-40"] do
+          money = Money.new(:USD, Decimal.new(amount))
+          assert {:ok, dumped} = @type_module.dump(money, nil, @params)
+          assert @type_module.load(dumped, nil, @params) == {:ok, money}
+        end
+      end
+
+      test "cast treats a malformed money as a map with the same keys" do
+        cast = &@type_module.cast(%Money{currency: &1, amount: &2}, @params)
+
+        assert cast.(:USD, nil) == {:ok, nil}
+        assert cast.(:USD, 5) == {:ok, Money.new(:USD, 5)}
+        assert cast.(:USD, 1.5) == :error
+        assert {:error, exception: _, message: _} = cast.(:USD, Decimal.new("NaN"))
+        assert {:error, exception: _, message: _} = cast.(:USD, Decimal.new("Infinity"))
+
+        assert {:error, exception: Money.UnknownCurrencyError, message: _} =
+                 cast.(nil, Decimal.new(1))
+      end
+    end
+  end
+
   # Ecto calls `equal?/3` with a field's current and new values, and neither
   # need be a money. `Money.equal?/2` raises for such a value from ex_money 6.5.
   for type <- [Composite, Map] do

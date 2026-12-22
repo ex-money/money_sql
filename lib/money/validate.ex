@@ -76,7 +76,7 @@ defmodule Money.Validate do
         raise ArgumentError, """
         unknown option #{inspect(spec_key)} given to validate_money/3
         The supported options are:
-        #{Map.keys(@money_validators)}
+        #{inspect(Map.keys(@money_validators))}
         """
     end
   end
@@ -108,7 +108,7 @@ defmodule Money.Validate do
   defp validate_money(_field, value, _message, _spec_key, target_value) do
     raise ArgumentError,
           "expected value and target_value to be of type Money, " <>
-            "got value: #{inspect(value)} and target_value: #{target_value}"
+            "got value: #{inspect(value)} and target_value: #{inspect(target_value)}"
   end
 
   defp money_compare(:lt, spec), do: spec in [:less_than, :less_than_or_equal_to, :not_equal_to]

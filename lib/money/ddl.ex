@@ -9,6 +9,7 @@ defmodule Money.DDL do
   currency code paired with an amount — so it shares the composite type,
   aggregate and operator machinery with other tagged decimals such as
   units, rather than defining its own.
+
   """
 
   alias Localize.Ecto.TaggedDecimal
@@ -34,11 +35,22 @@ defmodule Money.DDL do
   Returns the SQL string which when executed will
   define the `money_with_currency` data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.create_money_with_currency()
+      "CREATE TYPE public.money_with_currency AS (currency_code varchar, amount numeric);"
 
   """
   def create_money_with_currency(db_type \\ @default_db) do
@@ -50,11 +62,22 @@ defmodule Money.DDL do
   Returns the SQL string which when executed will
   drop the `money_with_currency` data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_money_with_currency()
+      "DROP TYPE public.money_with_currency;"
 
   """
   def drop_money_with_currency(db_type \\ @default_db) do
@@ -67,11 +90,22 @@ defmodule Money.DDL do
   define sum functions for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_sum_function() =~ "AGGREGATE sum(money_with_currency)"
+      true
 
   """
   def define_sum_function(db_type \\ @default_db) do
@@ -84,11 +118,22 @@ defmodule Money.DDL do
   drop the sum functions for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_sum_function() =~ "DROP AGGREGATE IF EXISTS sum(money_with_currency);"
+      true
 
   """
   def drop_sum_function(db_type \\ @default_db) do
@@ -101,11 +146,22 @@ defmodule Money.DDL do
   define min and max functions for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_minmax_functions() =~ "AGGREGATE min(money_with_currency)"
+      true
 
   """
   def define_minmax_functions(db_type \\ @default_db) do
@@ -118,11 +174,22 @@ defmodule Money.DDL do
   drop the min and max functions for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_minmax_functions() =~ "DROP AGGREGATE IF EXISTS max(money_with_currency);"
+      true
 
   """
   def drop_minmax_functions(db_type \\ @default_db) do
@@ -135,11 +202,22 @@ defmodule Money.DDL do
   define the avg function for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_avg_function() =~ "AGGREGATE avg(money_with_currency)"
+      true
 
   """
   def define_avg_function(db_type \\ @default_db) do
@@ -152,11 +230,22 @@ defmodule Money.DDL do
   drop the avg function for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_avg_function() =~ "DROP AGGREGATE IF EXISTS avg(money_with_currency);"
+      true
 
   """
   def drop_avg_function(db_type \\ @default_db) do
@@ -169,11 +258,22 @@ defmodule Money.DDL do
   define a `+` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_plus_operator() =~ "CREATE OPERATOR +"
+      true
 
   """
   def define_plus_operator(db_type \\ @default_db) do
@@ -186,11 +286,22 @@ defmodule Money.DDL do
   drop the `+` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_plus_operator() =~ "DROP OPERATOR IF EXISTS +"
+      true
 
   """
   def drop_plus_operator(db_type \\ @default_db) do
@@ -203,11 +314,22 @@ defmodule Money.DDL do
   define an infix `-` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_minus_operator() =~ "CREATE OPERATOR -"
+      true
 
   """
   def define_minus_operator(db_type \\ @default_db) do
@@ -220,11 +342,22 @@ defmodule Money.DDL do
   drop the infix `-` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_minus_operator() =~ "DROP OPERATOR IF EXISTS -"
+      true
 
   """
   def drop_minus_operator(db_type \\ @default_db) do
@@ -237,11 +370,22 @@ defmodule Money.DDL do
   define a unary `-` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.define_negate_operator() =~ "CREATE OPERATOR -"
+      true
 
   """
   def define_negate_operator(db_type \\ @default_db) do
@@ -254,11 +398,22 @@ defmodule Money.DDL do
   drop the unary `-` operator for the `money_with_currency`
   data type.
 
-  ## Arguments
+  ### Arguments
 
-  * `db_type`: the type of the database for which the SQL
-    string should be returned.  Defaults to `:postgres` which
-    is currently the only supported database type.
+  * `db_type` is the type of the database for which the SQL string
+    is returned. The default is `:postgres`, which is the only
+    supported database type.
+
+  ### Returns
+
+  * The SQL string, or
+
+  * Raises `ArgumentError` if `db_type` is not `:postgres`.
+
+  ### Example
+
+      iex> Money.DDL.drop_negate_operator() =~ "DROP OPERATOR IF EXISTS -"
+      true
 
   """
   def drop_negate_operator(db_type \\ @default_db) do
@@ -270,17 +425,22 @@ defmodule Money.DDL do
   Returns a string that will Ecto `execute` each SQL
   command.
 
-  ## Arguments
+  ### Arguments
 
-  * `sql` is a string of SQL commands that are
-    separated by three newlines ("\\n"),
-    that is to say two blank lines between commands
-    in the file.
+  * `sql` is a string of SQL commands that are separated by three
+    newlines, that is to say two blank lines between commands.
 
-  ## Example
+  * `append` is a string added after each `execute` call. The default
+    is `""`.
 
-      iex> Money.DDL.execute "SELECT name FROM customers;\n\n\nSELECT id FROM orders;"
-      "execute \"\"\"\nSELECT name FROM customers;\n\n\nSELECT id FROM orders;\n\"\"\""
+  ### Returns
+
+  * A string of Elixir code with one `execute` call for each command.
+
+  ### Example
+
+      iex> Money.DDL.execute_each("SELECT name FROM customers;\n\n\nSELECT id FROM orders;")
+      "execute \"SELECT name FROM customers;\"\nexecute \"SELECT id FROM orders;\""
 
   """
   def execute_each(sql, append \\ "") do
@@ -293,13 +453,20 @@ defmodule Money.DDL do
   Returns a string that will Ecto `execute` a single SQL
   command.
 
-  ## Arguments
+  ### Arguments
 
-  * `sql` is a single SQL command
+  * `sql` is a single SQL command.
 
-  ## Example
+  * `append` is a string added after the `execute` call. The default
+    is `""`.
 
-      iex> Money.DDL.execute "SELECT name FROM customers;"
+  ### Returns
+
+  * A string of Elixir code with one `execute` call.
+
+  ### Example
+
+      iex> Money.DDL.execute("SELECT name FROM customers;")
       "execute \"SELECT name FROM customers;\""
 
   """

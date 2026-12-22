@@ -2,15 +2,27 @@
 
 **Note** That `money_sql` is supported on Elixir 1.17 and later only.
 
-## Money_SQL v2.2.1
+## Money_SQL v2.3.0
 
-This is the changelog for Money_SQL v2.2.1 released on December 22nd, 2026.
+This is the changelog for Money_SQL v2.3.0 released on December 22nd, 2026.
+
+### Changed
+
+* Requires `localize_sql ~> 2.1` and `ex_money ~> 6.5`. The database types and the generated SQL are unchanged, so no migration is needed; an application that also uses `localize_sql` directly should read its [changelog](https://hexdocs.pm/localize_sql/changelog.html).
 
 ### Fixed
 
 * `Money.Ecto.Composite.Type.equal?/2,3` and `Money.Ecto.Map.Type.equal?/2,3` accept `nil` and any other term, where with ex_money 6.5 they raised `ArgumentError` when a changeset set a money on a new record or cleared one. Thanks to @stefanluptak for the fix in #47.
 
 * `Money.Ecto.Composite.Type.load/3` returns `:error` for a value whose currency is not a string, such as a composite with a `NULL` currency, where it raised `FunctionClauseError`.
+
+* `Money.Ecto.Composite.Type` and `Money.Ecto.Map.Type` refuse to dump a money with no currency, or whose amount is not a finite decimal. Such a money could be saved but not loaded again.
+
+* `cast/2` treats such a money as a map with the same keys, so a `nil` amount casts to `nil` and an infinite amount is a changeset error.
+
+* `Money.Validate.validate_money/3` adds a changeset error for a `NaN` or `nil` amount, which raised with ex_money 6.4 and earlier. An unknown option raises an error that lists the supported ones.
+
+* The error for a missing `money_with_currency` type names the right task, `mix money.gen.postgres.money_with_currency`.
 
 ## Money_SQL v2.2.0
 

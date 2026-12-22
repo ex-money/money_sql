@@ -14,7 +14,7 @@ defmodule Money.Migration do
 
       nil ->
         raise "No money_with_currency type is defined. " <>
-                "Please run `mix money.gen.money_with_currency && mix ecto.migrate` first."
+                "Please run `mix money.gen.postgres.money_with_currency && mix ecto.migrate` first."
     end
   end
 

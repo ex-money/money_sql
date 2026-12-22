@@ -9,13 +9,12 @@ config :ex_money,
   log_failure: :warning,
   log_info: :info,
   log_success: :info,
-  json_library: Jason,
   exchange_rates_cache: Money.ExchangeRates.Cache.Dets
 
 config :localize,
   default_locale: :en
 
-config :postgrex, :json_library, JSON
+config :postgrex, :json_library, Money.SQL.JSON
 
 config :ex_money_sql, Money.SQL.Repo,
   username: "kip",

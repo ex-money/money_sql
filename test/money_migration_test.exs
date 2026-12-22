@@ -62,9 +62,11 @@ defmodule Money.MigrationTest do
     end
 
     test "raises when the type has not been created" do
-      assert_raise RuntimeError, ~r/No money_with_currency type is defined/, fn ->
-        Money.Migration.adjust_for_type(@query, NoTypeRepo)
-      end
+      assert_raise RuntimeError,
+                   ~r/No money_with_currency type is defined.*mix money\.gen\.postgres\.money_with_currency/,
+                   fn ->
+                     Money.Migration.adjust_for_type(@query, NoTypeRepo)
+                   end
     end
 
     test "raises when the repo is not PostgreSQL" do

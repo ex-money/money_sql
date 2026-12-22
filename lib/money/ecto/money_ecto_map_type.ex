@@ -72,7 +72,10 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     def dump(money, dumper \\ nil, params \\ [])
 
-    def dump(%Money{currency: currency, amount: %Decimal{} = amount}, _dumper, _params) do
+    # A money that could not be loaded again is refused: one with no
+    # currency, or whose amount is not a finite decimal.
+    def dump(%Money{currency: currency, amount: %Decimal{coef: coef} = amount}, _dumper, _params)
+        when not is_nil(currency) and is_integer(coef) do
       {:ok, %{"currency" => to_string(currency), "amount" => Decimal.to_string(amount)}}
     end
 
