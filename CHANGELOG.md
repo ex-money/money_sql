@@ -2,6 +2,20 @@
 
 **Note** That `money_sql` is supported on Elixir 1.17 and later only.
 
+## Money_SQL v2.4.0
+
+This is the changelog for Money_SQL v2.4.0, which is not yet released.
+
+### Fixed
+
+* `Money.Ecto.Query.API.Map.MySQL` compares, sums and averages amounts to 30 decimal places. It cast them to unsigned integers, so `0.25` was 0, `-1.50` was 18446744073709551615 and `1E+3` was 1.
+
+* `Money.Ecto.Query.API.Map.MySQL` returns the amount of `sum/2` and `avg/1` as a string and that of `amount/1` as a `Decimal`, as the Postgres map adapter does. A sum of no rows, or one whose first row is `nil`, no longer raises when it is cast.
+
+### Added
+
+* `Money.SQL.JSON.encode!/1` encodes a term as a JSON string. MyXQL calls it, so `Money.SQL.JSON` can now be its `:json_library`.
+
 ## Money_SQL v2.3.1
 
 This is the changelog for Money_SQL v2.3.1 released on December 23rd, 2026.

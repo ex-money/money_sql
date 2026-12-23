@@ -288,10 +288,44 @@ defmodule Money.Ecto.EdgeCaseTest do
   end
 
   describe "query adapters cast_decimal/1" do
-    test "the Postgres map adapter keeps a decimal and the MySQL one converts it" do
-      amount = Decimal.new("1.50")
-      assert Money.Ecto.Query.API.Map.Postgres.cast_decimal(amount) == amount
-      assert Money.Ecto.Query.API.Map.MySQL.cast_decimal(Decimal.new(100)) == 100
+    alias Money.Ecto.Query.API.Map.{MySQL, Postgres}
+
+    test "the map adapters keep a decimal" do
+      for amount <- ["1.50", "-1.50", "100", "1E+3", "1E+34", "1E-30"] do
+        amount = Decimal.new(amount)
+        assert Postgres.cast_decimal(amount) == amount
+        assert MySQL.cast_decimal(amount) == amount
+      end
+    end
+
+    test "the MySQL one rounds to 30 decimal places, half away from zero" do
+      for sign <- [1, -1] do
+        assert MySQL.cast_decimal(Decimal.new(sign, 14, -31)) == Decimal.new(sign, 1, -30)
+        assert MySQL.cast_decimal(Decimal.new(sign, 15, -31)) == Decimal.new(sign, 2, -30)
+        assert MySQL.cast_decimal(Decimal.new(sign, 4, -31)) == Decimal.new(0)
+        assert MySQL.cast_decimal(Decimal.new(sign, 1, -6_176)) == Decimal.new(0)
+      end
+    end
+
+    test "the MySQL one gives 1E+35 for what does not fit in 35 digits" do
+      too_large = Decimal.new(1, 1, 35)
+      largest = Decimal.new(1, 10 ** 65 - 1, -30)
+      assert MySQL.cast_decimal(largest) == largest
+
+      # Rounding this one up takes it over the limit.
+      assert MySQL.cast_decimal(Decimal.new(1, 10 ** 66 - 1, -31)) == too_large
+
+      for exponent <- [35, 36, 6_144], sign <- [1, -1] do
+        assert MySQL.cast_decimal(Decimal.new(sign, 1, exponent)) == too_large
+      end
+
+      assert MySQL.cast_decimal(Decimal.new(1, 0, 6_144)) == Decimal.new(0)
+    end
+
+    test "the MySQL one leaves an amount that is not a number for the database" do
+      for amount <- ["NaN", "Infinity", "-Infinity"] do
+        assert MySQL.cast_decimal(Decimal.new(amount)) == Decimal.new(amount)
+      end
     end
   end
 end

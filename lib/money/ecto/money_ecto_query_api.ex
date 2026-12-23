@@ -30,15 +30,30 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ### Adapters
 
     The default implementation recommends a `Composite` adapter, which is used by default.
-    To use it with, say, `MySQL`, one should implement this behaviour for `MySQL` and declare
-    the implementation as `use Money.Ecto.Query.API, adapter: MyImpl.MySQL.Adapter`
-
-    Although the library provides the MySQL adapter too (Money.Ecto.Query.API.Map.MySQL)
-    but it is not actively maintained, so use it on your own. It is not tested, and it
-    casts an amount to an unsigned integer, so it is only for whole, positive amounts.
+    For another database, implement this behaviour and declare the implementation
+    as `use Money.Ecto.Query.API, adapter: MyAdapterModule`
 
     If for some reason you use `Map` type with `Postgres`, helpers are still available
     with `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.Postgres`
+
+    For `Map` type with `MySQL`, use
+    `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.MySQL`
+
+    ### Amounts in MySQL
+
+    The MySQL adapter casts an amount to `DECIMAL(65, 30)`, the widest decimal
+    MySQL has with that many decimal places. The stored amount keeps every digit,
+    but in a query:
+
+    * An amount is rounded to 30 decimal places.
+
+    * An amount of 10^35 or more, of either sign, is treated as the largest number
+      that fits, which is just below 10^35. A sum that includes one is wrong.
+
+    * `amount(o.payroll)` in a `select` raises for an amount of 10,000 or more,
+      because MySQL returns all 30 decimal places and MyXQL 0.9.0 does not read
+      a decimal of more than 34 digits. Select it as a string instead, with
+      `type(amount(o.payroll), :string)`. Filters, `sum` and `avg` are not affected.
 
     """
 
@@ -55,7 +70,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     ### Returns
 
     * A query expression for the amount. It is a `t:Decimal.t/0` when it is
-      selected from a composite type, or from a map type in Postgres.
+      selected. See "Amounts in MySQL" above for its limits there.
 
     """
     @macrocallback amount(Macro.t()) :: Macro.t()
@@ -94,8 +109,8 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     * A query expression for the sum. It is a `t:Money.t/0` when it is cast,
       and otherwise what the database returns: `{"USD", amount}` for a
-      composite type, and a map with the amount as a string for a map type
-      in Postgres. It is `nil` when there is nothing to sum.
+      composite type, and a map with the amount as a string for a map type.
+      It is `nil` when there is nothing to sum.
 
     """
     @macrocallback sum(Macro.t(), cast? :: boolean()) :: Macro.t()

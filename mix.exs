@@ -1,7 +1,7 @@
 defmodule Money.Sql.Mixfile do
   use Mix.Project
 
-  @version "2.3.1"
+  @version "2.4.0"
   @source_url "https://github.com/ex-money/money_sql"
 
   def project do
@@ -117,7 +117,7 @@ defmodule Money.Sql.Mixfile do
       {:ecto_sql, "~> 3.13"},
       {:db_connection, "~> 2.9"},
       {:postgrex, "~> 0.20", only: [:dev, :test]},
-      # {:myxql, "~> 0.7", only: :test, optional: true},
+      {:myxql, "~> 0.9", only: :test},
       {:benchee, "~> 1.0", optional: true, only: :dev},
       {:exprof, "~> 0.2", only: :dev, runtime: false},
       {:ex_doc, "~> 0.22", only: [:dev, :test, :release]}

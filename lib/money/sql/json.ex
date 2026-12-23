@@ -1,6 +1,6 @@
 defmodule Money.SQL.JSON do
   @moduledoc """
-  A Postgrex `:json_library` adapter over the Erlang `:json` module.
+  A Postgrex and MyXQL `:json_library` adapter over the Erlang `:json` module.
 
   `Money.Ecto.Map.Type` stores a money amount in a `jsonb` column, so
   Postgrex needs a JSON library to encode and decode it. Postgrex calls
@@ -20,14 +20,19 @@ defmodule Money.SQL.JSON do
   Postgrex reads this setting at compile time, so after changing it run
   `mix deps.compile postgrex --force` once.
 
-  Any module exposing `encode_to_iodata!/1` and `decode!/1` works here —
+  MyXQL calls `encode!/1` and `decode!/1` for a MySQL `json` column. It
+  reads its setting when the application runs:
+
+      config :myxql, :json_library, Money.SQL.JSON
+
+  Any module exposing the functions the driver calls works here —
   Elixir 1.18's built-in `JSON` module does, as does `Jason`. This module
   exists so that the same configuration works on every Elixir and OTP
   version this library supports.
 
   ### What is encoded
 
-  Postgrex uses this module for every `json` and `jsonb` column of the
+  The driver uses this module for every `json` and `jsonb` column of the
   application, whatever it holds.
 
   * `nil` is encoded as `null`, and `null` is decoded as `nil`.
@@ -108,6 +113,30 @@ defmodule Money.SQL.JSON do
   @spec encode_to_iodata!(encodable()) :: iodata()
   def encode_to_iodata!(term) do
     :json.encode(term, &encode_value/2)
+  end
+
+  @doc """
+  Encodes a term as a JSON string.
+
+  ### Arguments
+
+  * `term` is any term that `encode_to_iodata!/1` can encode.
+
+  ### Returns
+
+  * The encoded JSON as a string.
+
+  ### Example
+
+      iex> Money.SQL.JSON.encode!(%{"revenue" => nil})
+      "{\\"revenue\\":null}"
+
+  """
+  @spec encode!(encodable()) :: String.t()
+  def encode!(term) do
+    term
+    |> encode_to_iodata!()
+    |> IO.iodata_to_binary()
   end
 
   @doc """

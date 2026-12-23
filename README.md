@@ -29,7 +29,7 @@ Money_SQL implements a set of functions to store and retrieve data structured as
 ```elixir
 def deps do
   [
-    {:ex_money_sql, "~> 2.3"},
+    {:ex_money_sql, "~> 2.4"},
     ...
   ]
 end
@@ -110,6 +110,8 @@ SELECT l0."amount", l0."inserted_at", l0."updated_at" FROM "ledgers" AS l0 []
 
 Since MySQL does not support composite types, the `:map` type is used which in MySQL is implemented as a `JSON` column.  The currency code and amount are serialised into this column.
 
+MyXQL defaults to `Jason` to encode this column, so configure a JSON library: `config :myxql, :json_library, Money.SQL.JSON`.
+
     defmodule MoneyTest.Repo.Migrations.CreateLedger do
       use Ecto.Migration
 
@@ -166,8 +168,10 @@ Retrieve from the database:
 3.  Serializing the amount as a string means that SQL query arithmetic and equality operators will not work as expected.  You may find that `CAST`ing the string value will restore some of that functionality.  For example:
 
 ```sql
-CAST(JSON_EXTRACT(amount_map, '$.amount') AS DECIMAL(20, 8)) AS amount;
+CAST(JSON_UNQUOTE(JSON_EXTRACT(amount_map, '$.amount')) AS DECIMAL(20, 8)) AS amount;
 ```
+
+4.  `Money.Ecto.Query.API` has helpers that filter, sum and average money in an Ecto query. For MySQL, add `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.MySQL` to the module, and see [the limits on amounts in MySQL](https://hexdocs.pm/ex_money_sql/Money.Ecto.Query.API.html#module-amounts-in-mysql).
 
 ## Casting Money with Changesets
 
@@ -399,4 +403,4 @@ Since `:money_with_currency` is a composite type, the default `order_by` results
 
 ## License
 
-Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.3.1/LICENSE.md).
+Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.4.0/LICENSE.md).

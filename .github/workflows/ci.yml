@@ -20,6 +20,9 @@ env:
   PGUSER: postgres
   PGPASSWORD: postgres
   PGDATABASE: money_test
+  # The tests tagged `:mysql` run only when `MYSQL_HOST` is set.
+  MYSQL_HOST: 127.0.0.1
+  MYSQL_PASSWORD: mysql
 
 permissions:
   contents: read
@@ -45,6 +48,17 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pmysql"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
 
     strategy:
       # Run every matrix entry to completion. A failure (or flake) in one
@@ -99,11 +113,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-mix-${{ env.cache-name }}-
 
+      # `ecto_sql` includes its MySQL adapter only when it is compiled with
+      # `myxql` present, so the name sets these builds apart from older ones.
       - name: Cache compiled build
         id: cache-build
         uses: actions/cache@v6
         env:
-          cache-name: cache-compiled-build
+          cache-name: cache-compiled-build-myxql
         with:
           path: _build
           key: ${{ runner.os }}-otp${{ matrix.otp }}-elixir${{ matrix.elixir }}-mix-${{ env.cache-name }}-${{ hashFiles('**/mix.lock') }}
@@ -174,6 +190,17 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pmysql"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
 
     strategy:
       matrix:

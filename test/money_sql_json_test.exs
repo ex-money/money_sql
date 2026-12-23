@@ -24,6 +24,14 @@ defmodule Money.SQL.JSONTest do
       assert Money.SQL.JSON.decode!([~s({"a":), ~s(1})]) == %{"a" => 1}
     end
 
+    test "encode!/1 returns the same JSON as a binary, for myxql" do
+      for term <- [nil, %{"revenue" => nil}, [~D[2026-12-23], Decimal.new("1.10")], "é"] do
+        json = Money.SQL.JSON.encode!(term)
+        assert is_binary(json)
+        assert json == IO.iodata_to_binary(Money.SQL.JSON.encode_to_iodata!(term))
+      end
+    end
+
     test "encoding returns iodata rather than a binary" do
       assert Money.SQL.JSON.encode_to_iodata!(%{"a" => 1}) |> :erlang.iolist_to_binary() ==
                ~s({"a":1})
