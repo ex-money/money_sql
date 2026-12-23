@@ -2,6 +2,12 @@
 
 **Note** That `money_sql` is supported on Elixir 1.17 and later only.
 
+## Money_SQL v2.3.1
+
+### Fixed
+
+* `Money.Ecto.Map.Type.load/3` loads an amount with more than 34 significant digits. ex_money 6.5 keeps every digit of a sum, so such an amount could be saved but not loaded again.
+
 ## Money_SQL v2.3.0
 
 This is the changelog for Money_SQL v2.3.0 released on December 22nd, 2026.
