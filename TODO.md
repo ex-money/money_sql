@@ -1,6 +1,12 @@
 # TODO
 
-Work on `ex_money_sql` is tracked here. There are no open items.
+Work on `ex_money_sql` is tracked here.
+
+## Open
+
+* [ ] **Mixed currencies in the Postgres map adapter** — `sum/2` and `avg/1` of `Money.Ecto.Query.API.Map.Postgres` return `nil` for more than one currency, where the composite type raises. The error is silent, and cannot be told from a sum of no rows.
+
+* [ ] **`avg` in the Postgres map adapter** — `avg(field)` in a query is Ecto's own `avg/1`, which Postgres rejects for a JSON column, so the adapter's has to be called by its full name. On a composite column `avg(field)` works.
 
 ## Done
 
