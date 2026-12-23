@@ -140,6 +140,12 @@ defmodule Money.Ecto.EdgeCaseTest do
       assert Map.equal?(Money.new(:USD, 100), Money.new(:USD, 100))
       assert Map.embed_as(:json) == :dump
     end
+
+    test "loads an amount that has more digits than Decimal.parse/1 accepts" do
+      money = Money.add!(Money.new(:USD, 1000), Money.div!(Money.new(:USD, 100), 3))
+      assert {:ok, dumped} = Map.dump(money)
+      assert Map.load(dumped) == {:ok, money}
+    end
   end
 
   # A money that would dump but not load leaves a row that cannot be read.
