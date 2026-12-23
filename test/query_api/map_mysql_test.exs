@@ -80,7 +80,7 @@ defmodule Money.Query.API.Map.MySQL.Test do
         |> select([o], o.payroll)
         |> Repo.all()
 
-      assert [^m_eur, ^m_usd, ^m_usd] = no_currency_filter
+      assert [^m_eur, ^m_usd, ^m_usd] = Enum.sort(no_currency_filter)
 
       currency_filter =
         Organization
@@ -107,7 +107,7 @@ defmodule Money.Query.API.Map.MySQL.Test do
         |> select([o], o.payroll)
         |> Repo.all()
 
-      assert [^m_eur, ^m_usd, ^m_usd] = no_currency_filter
+      assert [^m_eur, ^m_usd, ^m_usd] = Enum.sort(no_currency_filter)
 
       currency_filter =
         Organization
