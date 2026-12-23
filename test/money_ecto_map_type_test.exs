@@ -1,6 +1,8 @@
 defmodule Money.Ecto.Map.TypeTest do
   use Money.SQL.RepoCase, async: true
 
+  doctest Money.Ecto.Map.Type
+
   alias Money.Ecto.Composite.Type, as: Composite
   alias Money.Ecto.Map.Type, as: MapType
 
@@ -194,23 +196,41 @@ defmodule Money.Ecto.Map.TypeTest do
       cleared = %{customers: [%{name: "A", revenue: nil}]}
       assert [%{revenue: nil}] = store(Organization.changeset(%Organization{}, cleared)).customers
     end
+  end
 
-    # The statement `Money.SQL.JSON` documents for data stored by versions
-    # 2.1.0 to 2.3.0, which encoded `nil` as the string "nil".
-    test "is repaired by the documented statement" do
-      for {stored, repaired} <- [
-            {~s({"name": "A", "revenue": "nil"}), nil},
-            {~s({"name": "A", "revenue": {"currency": "USD", "amount": "1"}}), Money.new(:USD, 1)}
-          ] do
-        %{rows: [[customer]]} =
-          Repo.query!(
-            "SELECT CASE WHEN customer ->> 'revenue' = 'nil' " <>
-              "THEN jsonb_set(customer, '{revenue}', 'null') ELSE customer END " <>
-              "FROM (SELECT '#{stored}'::jsonb AS customer) AS organizations"
-          )
+  # Versions 2.1.0 to 2.3.0 of `Money.SQL.JSON` encoded `nil` as the string
+  # "nil". These run the statements its documentation gives to repair that,
+  # on a table that takes the place of the real one for this transaction.
+  describe "data stored with the string nil" do
+    @customers [
+      ~s({"name": "say \\"revenue\\": \\"nil\\"", "revenue": "nil"}),
+      ~s({"name": "nil", "revenue": {"amount": "1", "currency": "USD"}})
+    ]
 
-        assert MapType.load(customer["revenue"]) == {:ok, repaired}
-      end
+    test "is repaired in a jsonb column by the documented statement" do
+      [statement, _array] = documented_statements()
+      list = "[" <> Enum.join(@customers, ",") <> "]"
+
+      rows = [hd(@customers), list, List.last(@customers), nil]
+      assert [one, [first, second], last, nil] = repair("jsonb", rows, statement)
+
+      assert one == %{"name" => ~s(say "revenue": "nil"), "revenue" => nil}
+      assert first == one
+      assert second == last
+      assert MapType.load(one["revenue"]) == {:ok, nil}
+      assert MapType.load(last["revenue"]) == {:ok, Money.new(:USD, 1)}
+    end
+
+    test "is repaired in an array column by the documented statement" do
+      [_jsonb, statement] = documented_statements()
+      whole = List.last(@customers)
+
+      assert [[first, second], [unchanged], [], nil] =
+               repair("jsonb[]", [@customers, [whole], [], nil], statement)
+
+      assert first["revenue"] == nil
+      assert second == unchanged
+      assert MapType.load(second["revenue"]) == {:ok, Money.new(:USD, 1)}
     end
   end
 
@@ -238,6 +258,39 @@ defmodule Money.Ecto.Map.TypeTest do
     Repo.delete_all(Organization)
     Repo.insert!(organization)
     Repo.one(Organization)
+  end
+
+  defp documented_statements do
+    {:docs_v1, _, _, _, %{"en" => documentation}, _, _} = Code.fetch_docs(Money.SQL.JSON)
+
+    ~r/UPDATE organizations.+?;/s
+    |> Regex.scan(documentation)
+    |> List.flatten()
+  end
+
+  defp repair(type, rows, statement) do
+    Repo.query!("CREATE TEMP TABLE organizations (id serial, customers #{type}) ON COMMIT DROP")
+
+    for row <- rows do
+      Repo.query!("INSERT INTO organizations (customers) VALUES (#{literal(row, type)})")
+    end
+
+    Repo.query!(statement)
+
+    %{rows: repaired} = Repo.query!("SELECT customers FROM organizations ORDER BY id")
+    Enum.map(repaired, &hd/1)
+  end
+
+  defp literal(nil, _type) do
+    "NULL"
+  end
+
+  defp literal(rows, type) when is_list(rows) do
+    "ARRAY[#{Enum.map_join(rows, ", ", &literal(&1, "jsonb"))}]::#{type}"
+  end
+
+  defp literal(row, type) do
+    "'#{row}'::#{type}"
   end
 
   defp load(amount) do

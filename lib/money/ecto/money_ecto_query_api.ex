@@ -47,6 +47,16 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     For `Postgres`, it delegates to the function on the composite type,
       for other implementation it should return a `Ecto.Query.API.fragment/1`.
+
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    ### Returns
+
+    * A query expression for the amount. It is a `t:Decimal.t/0` when it is
+      selected from a composite type, or from a map type in Postgres.
+
     """
     @macrocallback amount(Macro.t()) :: Macro.t()
 
@@ -55,6 +65,15 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     For `Postgres`, it delegates to the function on the composite type,
       for other implementation it should return a `Ecto.Query.API.fragment/1`.
+
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    ### Returns
+
+    * A query expression for the currency code, which is a string.
+
     """
     @macrocallback currency_code(Macro.t()) :: Macro.t()
 
@@ -64,6 +83,20 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     For `Postgres`, it delegates to the function on the composite type,
       for other implementation it should return a `Ecto.Query.API.fragment/1`.
+
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    * `cast?` is `true` to cast the sum to the type of `field`.
+
+    ### Returns
+
+    * A query expression for the sum. It is a `t:Money.t/0` when it is cast,
+      and otherwise what the database returns: `{"USD", amount}` for a
+      composite type, and a map with the amount as a string for a map type
+      in Postgres. It is `nil` when there is nothing to sum.
+
     """
     @macrocallback sum(Macro.t(), cast? :: boolean()) :: Macro.t()
 
@@ -73,11 +106,35 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     For `Postgres`, it delegates to the function on the composite type,
       for other implementation it should return a `Ecto.Query.API.fragment/1`.
+
+    `avg(field)` in a query is Ecto's own `Ecto.Query.API.avg/1`, which works
+    for a composite type. For a map type, call the adapter's by its full name
+    and cast the result:
+
+        type(Money.Ecto.Query.API.Map.Postgres.avg(o.revenue), o.revenue)
+
+    ### Arguments
+
+    * `field` is the money field, such as `o.payroll`.
+
+    ### Returns
+
+    * A query expression for the average, which is not cast.
+
     """
     @macrocallback avg(Macro.t()) :: Macro.t()
 
     @doc """
     Cast decimal to the value accepted by the database.
+
+    ### Arguments
+
+    * `decimal` is any `t:Decimal.t/0`.
+
+    ### Returns
+
+    * The value to compare with `c:amount/1`.
+
     """
     @callback cast_decimal(Decimal.t()) :: any()
 

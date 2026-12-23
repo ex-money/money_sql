@@ -108,9 +108,24 @@ if Code.ensure_loaded?(Ecto.Type) do
     # Casting in changesets
 
     @doc """
-    Casts user input into `t:Money.t/0` struct.
+    Casts user input into a `t:Money.t/0` struct.
 
     See `Money.Ecto.Composite.Type.cast/2`.
+
+    ### Arguments
+
+    * `money` is a `t:Money.t/0`, a map with the keys `currency` and
+      `amount`, a string or `nil`.
+
+    ### Returns
+
+    * `{:ok, money}`, `{:error, exception: module, message: message}` or
+      `:error`.
+
+    ### Example
+
+        iex> Money.Ecto.Composite.Type.cast(%{"currency" => "USD", "amount" => "100"})
+        {:ok, Money.new(:USD, "100")}
 
     """
     def cast(money) do
@@ -118,9 +133,9 @@ if Code.ensure_loaded?(Ecto.Type) do
     end
 
     @doc """
-    Casts user input into `t:Money.t/0` struct.
+    Casts user input into a `t:Money.t/0` struct.
 
-    Its important to note that user input is expected
+    It is important to note that user input is expected
     to be in the format expected for the current locale
     (as determined by `Localize.get_locale/0`) or in the locale
     specified by the `:locale` parameter.
@@ -130,8 +145,8 @@ if Code.ensure_loaded?(Ecto.Type) do
     example.
 
     * The current locale is `:de`. This means that the
-      decimal separatator is defined ot be `,` and the
-      grouping separatr is defined to be `.`
+      decimal separator is defined to be `,` and the
+      grouping separator is defined to be `.`
 
     * The user data (often, but not always, from a form) is
       `%{"currency" => "EUR", amount: "1.00"}`.
@@ -168,6 +183,14 @@ if Code.ensure_loaded?(Ecto.Type) do
     * If a string is parsed then an attempt to parse
       the string into a currency and an amount is made
       using `Money.parse/2`. Parsing is locale specific.
+
+    ### Examples
+
+        iex> Money.Ecto.Composite.Type.cast("100", default_currency: :USD)
+        {:ok, Money.new(:USD, "100")}
+
+        iex> Money.Ecto.Composite.Type.cast(%{"currency" => "USD", "amount" => nil}, [])
+        {:ok, nil}
 
     """
 

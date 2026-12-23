@@ -10,7 +10,7 @@ If your application sets `config :postgrex, :json_library, Money.SQL.JSON`, read
 
 ### Fixed
 
-* `Money.Ecto.Map.Type.load/3` loads an amount with more than 34 significant digits. ex_money 6.5 keeps every digit of a sum, so such an amount could be saved but not loaded again. Thanks to @jeffhuen for the report and the fix in #49.
+* `Money.Ecto.Map.Type.load/3` loads an amount with more than 34 significant digits, such as a sum in ex_money 6.5, which could be saved but not loaded again. Thanks to @jeffhuen for the report and the fix in #49.
 
 * `Money.Ecto.Map.Type.dump/3` writes an amount of any number of digits, where it raised above 6179. An amount whose exponent is outside -6176 to 6176 is refused when it is dumped, not only when it is loaded.
 

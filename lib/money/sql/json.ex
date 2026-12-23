@@ -41,12 +41,31 @@ defmodule Money.SQL.JSON do
 
   ### Data stored before version 2.3.1
 
-  Versions 2.1.0 to 2.3.0 encoded `nil` as the string `"nil"`. Upgrading
-  does not change what is stored. An embed whose money was `nil` still
-  cannot be loaded until the string is replaced, for example:
+  Versions 2.1.0 to 2.3.0 encoded `nil` as the string `"nil"`, in every
+  `json` and `jsonb` column. Upgrading does not change what is stored: an
+  embed whose money was `nil` still cannot be loaded, and a string field
+  that was `nil` is loaded as `"nil"`.
 
-      UPDATE organizations SET customer = jsonb_set(customer, '{revenue}', 'null')
-      WHERE customer ->> 'revenue' = 'nil';
+  To repair it, back up the table and replace the string for each key that
+  can be `nil`. This is for a `jsonb` column, at any depth, whether it
+  holds one embed or a list of them:
+
+      UPDATE organizations
+      SET customers = replace(customers::text, '"revenue": "nil"', '"revenue": null')::jsonb
+      WHERE customers::text LIKE '%"revenue": "nil"%';
+
+  And this is for a `jsonb[]` column, which Ecto calls `{:array, :map}`:
+
+      UPDATE organizations
+      SET customers = ARRAY(
+        SELECT replace(customer::text, '"revenue": "nil"', '"revenue": null')::jsonb
+        FROM unnest(customers) WITH ORDINALITY AS list(customer, position)
+        ORDER BY position
+      )
+      WHERE EXISTS (
+        SELECT 1 FROM unnest(customers) AS customer
+        WHERE customer::text LIKE '%"revenue": "nil"%'
+      );
 
   Those versions also stored a `Date` or a `Decimal` in an embed as an
   object of the struct's fields, which has to be rewritten as a string.

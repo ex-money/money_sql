@@ -26,27 +26,132 @@ if Code.ensure_loaded?(Ecto.Type) do
     @maximum_exponent 6_176
     @parse_options [max_digits: :infinity, max_exponent: @maximum_exponent]
 
+    @doc false
+    @impl Ecto.ParameterizedType
     defdelegate init(params), to: Money.Ecto.Composite.Type
+
+    @doc """
+    Casts user input into a `t:Money.t/0` struct.
+
+    See `Money.Ecto.Composite.Type.cast/2`.
+
+    ### Arguments
+
+    * `money` is a `t:Money.t/0`, a map with the keys `currency` and
+      `amount`, a string or `nil`.
+
+    ### Returns
+
+    * `{:ok, money}`, `{:error, exception: module, message: message}` or
+      `:error`.
+
+    ### Example
+
+        iex> Money.Ecto.Map.Type.cast(%{"currency" => "USD", "amount" => "100"})
+        {:ok, Money.new(:USD, "100")}
+
+    """
     defdelegate cast(money), to: Money.Ecto.Composite.Type
+
+    @doc """
+    Casts user input into a `t:Money.t/0` struct.
+
+    See `Money.Ecto.Composite.Type.cast/2`.
+
+    ### Arguments
+
+    * `money` is a `t:Money.t/0`, a map with the keys `currency` and
+      `amount`, a string or `nil`.
+
+    * `params` is a keyword list of options that is passed to
+      `Money.new/3` or `Money.parse/2`.
+
+    ### Returns
+
+    * `{:ok, money}`, `{:error, exception: module, message: message}` or
+      `:error`.
+
+    ### Example
+
+        iex> Money.Ecto.Map.Type.cast("100", default_currency: :USD)
+        {:ok, Money.new(:USD, "100")}
+
+    """
+    @impl Ecto.ParameterizedType
     defdelegate cast(money, params), to: Money.Ecto.Composite.Type
 
     # New for ecto_sql 3.2. Defdelegate produces doc warnings so
     # we delegate in a function.
+    @doc false
     def embed_as(term) do
       Money.Ecto.Composite.Type.embed_as(term)
     end
 
+    @doc false
+    @impl Ecto.ParameterizedType
     def embed_as(term, params) do
       Money.Ecto.Composite.Type.embed_as(term, params)
     end
 
-    defdelegate equal?(term1, term2), to: Money.Ecto.Composite.Type
-    defdelegate equal?(term1, term2, params), to: Money.Ecto.Composite.Type
+    @doc """
+    Compares two values of a money field and returns a boolean
+    indicating if they are equal or not.
 
+    See `Money.Ecto.Composite.Type.equal?/3`.
+
+    ### Arguments
+
+    * `money1` is any `t:Money.t/0`, `nil` or any other term.
+
+    * `money2` is any `t:Money.t/0`, `nil` or any other term.
+
+    ### Returns
+
+    * `true` or `false`.
+
+    ### Example
+
+        iex> Money.Ecto.Map.Type.equal?(Money.new(:USD, 100), Money.new(:USD, "100.00"))
+        true
+
+    """
+    defdelegate equal?(money1, money2), to: Money.Ecto.Composite.Type
+
+    @doc """
+    Compares two values of a money field and returns a boolean
+    indicating if they are equal or not.
+
+    See `Money.Ecto.Composite.Type.equal?/3`.
+
+    ### Arguments
+
+    * `money1` is any `t:Money.t/0`, `nil` or any other term.
+
+    * `money2` is any `t:Money.t/0`, `nil` or any other term.
+
+    * `params` which is ignored.
+
+    ### Returns
+
+    * `true` or `false`.
+
+    ### Example
+
+        iex> Money.Ecto.Map.Type.equal?(Money.new(:USD, 100), nil, [])
+        false
+
+    """
+    @impl Ecto.ParameterizedType
+    defdelegate equal?(money1, money2, params), to: Money.Ecto.Composite.Type
+
+    @doc false
+    @impl Ecto.ParameterizedType
     def type(_params) do
       :map
     end
 
+    @doc false
+    @impl Ecto.ParameterizedType
     def load(money, loader \\ nil, params \\ [])
 
     def load(nil, _loader, _params) do
@@ -80,6 +185,8 @@ if Code.ensure_loaded?(Ecto.Type) do
       :error
     end
 
+    @doc false
+    @impl Ecto.ParameterizedType
     def dump(money, dumper \\ nil, params \\ [])
 
     # A money that could not be loaded again is refused: one with no
