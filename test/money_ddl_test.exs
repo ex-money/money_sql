@@ -110,6 +110,14 @@ defmodule Money.DDLTest do
   end
 
   describe "migration wrapping" do
+    test "a statement of more than one line becomes a heredoc" do
+      sql = "SELECT 1\nFROM customers;\n"
+      code = Money.DDL.execute(sql)
+
+      assert code == ~s(execute """\nSELECT 1\nFROM customers;\n""")
+      assert {:execute, _metadata, [^sql]} = Code.string_to_quoted!(code)
+    end
+
     test "a single statement becomes one execute" do
       assert Money.DDL.execute("SELECT 1;") == ~s|execute "SELECT 1;"|
     end

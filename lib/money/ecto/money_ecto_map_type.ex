@@ -10,11 +10,21 @@ if Code.ensure_loaded?(Ecto.Type) do
     In order to preserve precision, the amount is serialized as a string since the
     JSON representation of a numeric value is either an integer or a float.
 
-    `Decimal.to_string/1` is not guaranteed to produce a string that will round-trip
-    convert back to the identical number.
+    Every digit of the amount is stored, and the amount that is loaded is identical
+    to the one that was dumped, whatever its number of digits. An amount whose
+    exponent is outside -6176 to 6176 is refused, both when dumped and when loaded.
+    `Money` calculates no amount outside -6176 to 6144.
+
     """
 
     use Ecto.ParameterizedType
+
+    # By default Decimal parses at most 34 digits and writes at most 6179,
+    # where Money's sums and products are exact. The exponent stays limited,
+    # so that a stored "1E1000000000" cannot become an amount. The limit is
+    # the smallest exponent of an amount that Money calculates.
+    @maximum_exponent 6_176
+    @parse_options [max_digits: :infinity, max_exponent: @maximum_exponent]
 
     defdelegate init(params), to: Money.Ecto.Composite.Type
     defdelegate cast(money), to: Money.Ecto.Composite.Type
@@ -49,7 +59,7 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     def load(%{"currency" => currency, "amount" => amount}, _loader, params)
         when is_binary(amount) do
-      with {amount, ""} <- Decimal.parse(amount, max_digits: :infinity),
+      with {amount, ""} <- Decimal.parse(amount, @parse_options),
            {:ok, currency} <- Money.validate_currency(currency),
            %Money{} = money <- Money.new(currency, amount, params) do
         {:ok, money}
@@ -73,10 +83,13 @@ if Code.ensure_loaded?(Ecto.Type) do
     def dump(money, dumper \\ nil, params \\ [])
 
     # A money that could not be loaded again is refused: one with no
-    # currency, or whose amount is not a finite decimal.
-    def dump(%Money{currency: currency, amount: %Decimal{coef: coef} = amount}, _dumper, _params)
-        when not is_nil(currency) and is_integer(coef) do
-      {:ok, %{"currency" => to_string(currency), "amount" => Decimal.to_string(amount)}}
+    # currency, or whose amount is not a finite decimal or has an exponent
+    # beyond the limit.
+    def dump(%Money{currency: currency, amount: %Decimal{coef: coef, exp: exp} = amount}, _, _)
+        when not is_nil(currency) and is_integer(coef) and
+               exp in -@maximum_exponent..@maximum_exponent do
+      amount = Decimal.to_string(amount, :scientific, max_digits: :infinity)
+      {:ok, %{"currency" => to_string(currency), "amount" => amount}}
     end
 
     def dump(nil, _, _) do

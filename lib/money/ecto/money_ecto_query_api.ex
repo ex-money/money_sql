@@ -34,7 +34,8 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     the implementation as `use Money.Ecto.Query.API, adapter: MyImpl.MySQL.Adapter`
 
     Although the library provides the MySQL adapter too (Money.Ecto.Query.API.Map.MySQL)
-    but it is not actively maintained, so use it on your own.
+    but it is not actively maintained, so use it on your own. It is not tested, and it
+    casts an amount to an unsigned integer, so it is only for whole, positive amounts.
 
     If for some reason you use `Map` type with `Postgres`, helpers are still available
     with `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.Postgres`

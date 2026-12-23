@@ -1,7 +1,7 @@
 defmodule Money.Sql.Mixfile do
   use Mix.Project
 
-  @version "2.3.0"
+  @version "2.3.1"
   @source_url "https://github.com/ex-money/money_sql"
 
   def project do

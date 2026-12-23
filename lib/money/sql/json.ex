@@ -25,6 +25,32 @@ defmodule Money.SQL.JSON do
   exists so that the same configuration works on every Elixir and OTP
   version this library supports.
 
+  ### What is encoded
+
+  Postgrex uses this module for every `json` and `jsonb` column of the
+  application, whatever it holds.
+
+  * `nil` is encoded as `null`, and `null` is decoded as `nil`.
+
+  * `Date`, `Time`, `NaiveDateTime`, `DateTime` and `Duration` structs are
+    encoded as ISO 8601 strings, and a `Decimal` as a string with every
+    digit. Ecto leaves these structs in an embed for the JSON library.
+
+  * Any other term is encoded as the Erlang `:json` module encodes it,
+    which for another struct is an object of all its fields.
+
+  ### Data stored before version 2.3.1
+
+  Versions 2.1.0 to 2.3.0 encoded `nil` as the string `"nil"`. Upgrading
+  does not change what is stored. An embed whose money was `nil` still
+  cannot be loaded until the string is replaced, for example:
+
+      UPDATE organizations SET customer = jsonb_set(customer, '{revenue}', 'null')
+      WHERE customer ->> 'revenue' = 'nil';
+
+  Those versions also stored a `Date` or a `Decimal` in an embed as an
+  object of the struct's fields, which has to be rewritten as a string.
+
   """
 
   @typedoc """
@@ -34,16 +60,18 @@ defmodule Money.SQL.JSON do
   @type encodable :: :json.encode_value()
 
   @typedoc """
-  A term decoded from JSON, as defined by the Erlang `:json` module.
+  A term decoded from JSON, as defined by the Erlang `:json` module, with
+  `nil` for `null`.
   """
-  @type decoded :: :json.decode_value()
+  @type decoded :: :json.decode_value() | nil
 
   @doc """
   Encodes a term as JSON iodata.
 
   ### Arguments
 
-  * `term` is any term the Erlang `:json` module can encode.
+  * `term` is any term the Erlang `:json` module can encode, or a date,
+    time, duration or decimal struct. `nil` is encoded as `null`.
 
   ### Returns
 
@@ -54,10 +82,13 @@ defmodule Money.SQL.JSON do
       iex> Money.SQL.JSON.encode_to_iodata!(%{"currency" => "USD"}) |> IO.iodata_to_binary()
       "{\\"currency\\":\\"USD\\"}"
 
+      iex> Money.SQL.JSON.encode_to_iodata!([nil, ~D[2026-12-23]]) |> IO.iodata_to_binary()
+      "[null,\\"2026-12-23\\"]"
+
   """
   @spec encode_to_iodata!(encodable()) :: iodata()
   def encode_to_iodata!(term) do
-    :json.encode(term)
+    :json.encode(term, &encode_value/2)
   end
 
   @doc """
@@ -69,16 +100,51 @@ defmodule Money.SQL.JSON do
 
   ### Returns
 
-  * The decoded term.
+  * The decoded term, in which `null` is `nil`. A string that is not one
+    JSON value raises an `ErlangError`.
 
   ### Examples
 
       iex> Money.SQL.JSON.decode!(~s({"currency":"USD"}))
       %{"currency" => "USD"}
 
+      iex> Money.SQL.JSON.decode!(~s({"revenue":null}))
+      %{"revenue" => nil}
+
   """
   @spec decode!(iodata()) :: decoded()
   def decode!(json) do
-    :json.decode(IO.iodata_to_binary(json))
+    json = IO.iodata_to_binary(json)
+
+    case :json.decode(json, :ok, %{null: nil}) do
+      {term, :ok, ""} ->
+        term
+
+      # `:json.decode/3` returns what follows the value, where
+      # `:json.decode/1` raises the error that names it.
+      {_term, :ok, _rest} ->
+        :json.decode(json)
+    end
+  end
+
+  defp encode_value(nil, _encoder) do
+    "null"
+  end
+
+  defp encode_value(%Decimal{} = decimal, _encoder) do
+    decimal
+    |> Decimal.to_string(:scientific, max_digits: :infinity)
+    |> :json.encode_binary()
+  end
+
+  defp encode_value(%module{} = value, _encoder)
+       when module in [Date, Time, NaiveDateTime, DateTime, Duration] do
+    value
+    |> module.to_iso8601()
+    |> :json.encode_binary()
+  end
+
+  defp encode_value(value, encoder) do
+    :json.encode_value(value, encoder)
   end
 end

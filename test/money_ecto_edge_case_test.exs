@@ -288,8 +288,9 @@ defmodule Money.Ecto.EdgeCaseTest do
   end
 
   describe "query adapters cast_decimal/1" do
-    test "the map adapters convert a decimal to an integer" do
-      assert Money.Ecto.Query.API.Map.Postgres.cast_decimal(Decimal.new(100)) == 100
+    test "the Postgres map adapter keeps a decimal and the MySQL one converts it" do
+      amount = Decimal.new("1.50")
+      assert Money.Ecto.Query.API.Map.Postgres.cast_decimal(amount) == amount
       assert Money.Ecto.Query.API.Map.MySQL.cast_decimal(Decimal.new(100)) == 100
     end
   end

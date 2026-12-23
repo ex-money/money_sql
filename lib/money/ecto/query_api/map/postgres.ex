@@ -6,7 +6,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     @impl Money.Ecto.Query.API
     defmacro amount(field),
-      do: quote(do: fragment(~S|(?->>'amount')::int|, unquote(field)))
+      do: quote(do: fragment(~S|(?->>'amount')::numeric|, unquote(field)))
 
     @impl Money.Ecto.Query.API
     defmacro currency_code(field),
@@ -15,10 +15,11 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     @impl Money.Ecto.Query.API
     defmacro sum(field, cast? \\ true)
 
+    # The amount is returned as a string, as it is stored: a JSON number
+    # with a fraction is decoded as a float, which loses digits.
     @sum_fragment """
     CASE COUNT(DISTINCT(?->>'currency'))
-    WHEN 0 THEN JSON_BUILD_OBJECT('currency', NULL, 'amount', 0)
-    WHEN 1 THEN JSON_BUILD_OBJECT('currency', MAX(?->>'currency'), 'amount', SUM((?->>'amount')::int))
+    WHEN 1 THEN JSON_BUILD_OBJECT('currency', MAX(?->>'currency'), 'amount', SUM((?->>'amount')::numeric)::text)
     ELSE NULL
     END
     """
@@ -33,8 +34,7 @@ if Code.ensure_loaded?(Ecto.Query.API) do
 
     @avg_fragment """
     CASE COUNT(DISTINCT(?->>'currency'))
-    WHEN 0 THEN JSON_BUILD_OBJECT('currency', NULL, 'amount', 0)
-    WHEN 1 THEN JSON_BUILD_OBJECT('currency', MAX(?->>'currency'), 'amount', AVG((?->>'amount')::int))
+    WHEN 1 THEN JSON_BUILD_OBJECT('currency', MAX(?->>'currency'), 'amount', AVG((?->>'amount')::numeric)::text)
     ELSE NULL
     END
     """
@@ -44,6 +44,8 @@ if Code.ensure_loaded?(Ecto.Query.API) do
     end
 
     @impl Money.Ecto.Query.API
-    def cast_decimal(%Decimal{} = d), do: Decimal.to_integer(d)
+    def cast_decimal(%Decimal{} = decimal) do
+      decimal
+    end
   end
 end

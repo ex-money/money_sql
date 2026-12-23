@@ -4,9 +4,23 @@
 
 ## Money_SQL v2.3.1
 
+This is the changelog for Money_SQL v2.3.1 released on December 23rd, 2026.
+
+If your application sets `config :postgrex, :json_library, Money.SQL.JSON`, read [what earlier versions stored](https://hexdocs.pm/ex_money_sql/Money.SQL.JSON.html#module-data-stored-before-version-2-3-1): upgrading does not repair it.
+
 ### Fixed
 
-* `Money.Ecto.Map.Type.load/3` loads an amount with more than 34 significant digits. ex_money 6.5 keeps every digit of a sum, so such an amount could be saved but not loaded again.
+* `Money.Ecto.Map.Type.load/3` loads an amount with more than 34 significant digits. ex_money 6.5 keeps every digit of a sum, so such an amount could be saved but not loaded again. Thanks to @jeffhuen for the report and the fix in #49.
+
+* `Money.Ecto.Map.Type.dump/3` writes an amount of any number of digits, where it raised above 6179. An amount whose exponent is outside -6176 to 6176 is refused when it is dumped, not only when it is loaded.
+
+* `Money.SQL.JSON` encodes `nil` as `null` and decodes `null` as `nil`, where it used the string `"nil"` and the atom `:null`. An embed with a `nil` money could be saved but not loaded again.
+
+* `Money.SQL.JSON` encodes dates, times and durations as ISO 8601 strings and a `Decimal` as a string. In an embed they raised, or were stored as an object of the struct's fields.
+
+* `Money.Ecto.Query.API.Map.Postgres` handles amounts with a fraction or above 2147483647, which raised. `amount/1` returns a `Decimal`, as the composite adapter does, and `sum/2` and `avg/1` return the amount as a string.
+
+* `Money.Ecto.Query.API.Map.Postgres.sum/2` returns `nil` when there is nothing to sum, as the composite adapter does. It raised when cast to the field's type.
 
 ## Money_SQL v2.3.0
 

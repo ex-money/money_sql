@@ -13,6 +13,8 @@ Money_SQL implements a set of functions to store and retrieve data structured as
 > #### Postgrex JSON library {: .info}
 >
 > `ex_money_sql` no longer declares `jason` as a dependency. Postgrex defaults to `Jason` for encoding `json`/`jsonb` columns, so configure a JSON library explicitly. `Money.SQL.JSON` is provided for this and works on every supported Elixir and OTP version: `config :postgrex, :json_library, Money.SQL.JSON`. It uses the Erlang `:json` module, which is built into OTP 27 and later; on OTP 26 add [json_polyfill](https://hex.pm/packages/json_polyfill). Elixir 1.18's built-in `JSON` module and `Jason` also work. Postgrex captures this setting at compile time, so after changing it run `mix deps.compile postgrex --force` once.
+>
+> Versions 2.1.0 to 2.3.0 of `Money.SQL.JSON` stored `nil` as the string `"nil"`. If your application used one of them, see [how to repair the data](https://hexdocs.pm/ex_money_sql/Money.SQL.JSON.html#module-data-stored-before-version-2-3-1).
 
 > #### Embedded Schema Configuration from ex_money_sql 1.9.2 {: .warning}
 >
@@ -159,7 +161,7 @@ Retrieve from the database:
 
 1.  In order to preserve precision of the decimal amount, the amount part of the `%Money{}` struct is serialised as a string. This is done because JSON serializes numeric values as either `integer` or `float`, neither of which would preserve precision of a decimal value.
 
-2.  The precision of the serialized string value of amount is affected by the setting of `Decimal.get_context`.  The default is 28 digits which should cater for your requirements.
+2.  Every digit of the amount is serialized, whatever the setting of `Decimal.Context`, and the amount loaded from the database is identical to the one that was saved. An amount whose exponent is outside -6176 to 6176 is refused.
 
 3.  Serializing the amount as a string means that SQL query arithmetic and equality operators will not work as expected.  You may find that `CAST`ing the string value will restore some of that functionality.  For example:
 
@@ -397,4 +399,4 @@ Since `:money_with_currency` is a composite type, the default `order_by` results
 
 ## License
 
-Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.3.0/LICENSE.md).
+Money SQL is released under the Apache License, Version 2.0. See [LICENSE.md](https://github.com/ex-money/money_sql/blob/v2.3.1/LICENSE.md).

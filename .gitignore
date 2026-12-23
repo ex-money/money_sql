@@ -26,3 +26,6 @@ money_sql-*.tar
 
 # Claude Code session context (local only)
 CLAUDE.local.md
+
+# Files the tests write (ExUnit :tmp_dir)
+/tmp/

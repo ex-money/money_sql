@@ -78,6 +78,31 @@ defmodule Money.Query.API.CompositeExtraTest do
     end
   end
 
+  describe "a range with a step" do
+    test "is refused when the query is compiled" do
+      query =
+        quote do
+          import Ecto.Query
+          use Money.Ecto.Query.API
+          where(Organization, [o], amount_in(o.payroll, 100..200//2))
+        end
+
+      assert_raise CompileError, ~r/Ranges with a step \(2\) are not supported/, fn ->
+        Code.eval_quoted(query)
+      end
+    end
+  end
+
+  # Ecto's own `avg/1` takes precedence over an imported one, so the
+  # adapter's is called by its full name.
+  test "the adapter's avg returns the raw composite" do
+    average =
+      Repo.one(from(o in Organization, select: Money.Ecto.Query.API.Composite.avg(o.payroll)))
+
+    assert {"USD", amount} = average
+    assert Decimal.equal?(amount, 200)
+  end
+
   describe "cast_decimal/1" do
     test "passes a decimal through unchanged" do
       decimal = Decimal.new("1.5")

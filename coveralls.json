@@ -5,7 +5,7 @@
   },
   "skip_files": [
     "test/",
-    "mix/",
+    "^mix/",
     "lib/money_sql.ex"
   ]
 }
