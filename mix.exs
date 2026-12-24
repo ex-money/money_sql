@@ -47,7 +47,7 @@ defmodule Money.Sql.Mixfile do
   end
 
   defp description do
-    "Money functions for the serialization a money data type."
+    "Money functions for the serialization of a money data type."
   end
 
   defp package do

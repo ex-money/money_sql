@@ -112,52 +112,65 @@ Since MySQL does not support composite types, the `:map` type is used which in M
 
 MyXQL defaults to `Jason` to encode this column, so configure a JSON library: `config :myxql, :json_library, Money.SQL.JSON`.
 
-    defmodule MoneyTest.Repo.Migrations.CreateLedger do
-      use Ecto.Migration
+```elixir
+defmodule MoneyTest.Repo.Migrations.CreateLedger do
+  use Ecto.Migration
 
-      def change do
-        create table(:ledgers) do
-          add :amount, :map
-          timestamps()
-        end
-      end
+  def change do
+    create table(:ledgers) do
+      add :amount, :map
+      timestamps()
     end
+  end
+end
+```
 
 Create your schema using the `Money.Ecto.Map.Type` ecto type:
 
-    defmodule Ledger do
-      use Ecto.Schema
+```elixir
+defmodule Ledger do
+  use Ecto.Schema
 
-      schema "ledgers" do
-        field :amount, Money.Ecto.Map.Type
+  schema "ledgers" do
+    field :amount, Money.Ecto.Map.Type
 
-        timestamps()
-      end
-    end
+    timestamps()
+  end
+end
+```
 
 Insert into the database:
 
-    iex> Repo.insert %Ledger{amount_map: Money.new(:USD, 100)}
-    [debug] QUERY OK db=25.8ms
-    INSERT INTO "ledgers" ("amount_map","inserted_at","updated_at") VALUES ($1,$2,$3)
-    RETURNING "id" [%{amount: "100", currency: "USD"},
-    {{2017, 2, 21}, {0, 15, 40, 979576}}, {{2017, 2, 21}, {0, 15, 40, 991391}}]
-
-    {:ok,
-     %MoneyTest.Thing{__meta__: #Ecto.Schema.Metadata<:loaded, "ledgers">,
-      amount: nil, amount_map: #Money<:USD, 100>, id: 3,
-      inserted_at: ~N[2017-02-21 00:15:40.979576],
-      updated_at: ~N[2017-02-21 00:15:40.991391]}}
+```elixir
+iex> Repo.insert %Ledger{amount: Money.new(:USD, 100)}
+[debug] QUERY OK db=1.9ms queue=1.4ms idle=57.1ms
+INSERT INTO `ledgers` (`amount`,`inserted_at`,`updated_at`) VALUES (?,?,?) [Money.new(:USD, "100"), ~N[2026-12-23 18:11:39], ~N[2026-12-23 18:11:39]]
+{:ok,
+ %Ledger{
+   __meta__: #Ecto.Schema.Metadata<:loaded, "ledgers">,
+   id: 1,
+   amount: Money.new(:USD, "100"),
+   inserted_at: ~N[2026-12-23 18:11:39],
+   updated_at: ~N[2026-12-23 18:11:39]
+ }}
+```
 
 Retrieve from the database:
 
-    iex> Repo.all Ledger
-    [debug] QUERY OK source="ledgers" db=16.1ms decode=0.1ms
-    SELECT t0."id", t0."amount_map", t0."inserted_at", t0."updated_at" FROM "ledgers" AS t0 []
-    [%Ledger{__meta__: #Ecto.Schema.Metadata<:loaded, "ledgers">,
-      amount_map: #Money<:USD, 100>, id: 3,
-      inserted_at: ~N[2017-02-21 00:15:40.979576],
-      updated_at: ~N[2017-02-21 00:15:40.991391]}]
+```elixir
+iex> Repo.all Ledger
+[debug] QUERY OK source="ledgers" db=0.4ms queue=0.8ms idle=70.3ms
+SELECT l0.`id`, l0.`amount`, l0.`inserted_at`, l0.`updated_at` FROM `ledgers` AS l0 []
+[
+  %Ledger{
+    __meta__: #Ecto.Schema.Metadata<:loaded, "ledgers">,
+    id: 1,
+    amount: Money.new(:USD, "100"),
+    inserted_at: ~N[2026-12-23 18:11:39],
+    updated_at: ~N[2026-12-23 18:11:39]
+  }
+]
+```
 
 ### Notes:
 
@@ -168,7 +181,7 @@ Retrieve from the database:
 3.  Serializing the amount as a string means that SQL query arithmetic and equality operators will not work as expected.  You may find that `CAST`ing the string value will restore some of that functionality.  For example:
 
 ```sql
-CAST(JSON_UNQUOTE(JSON_EXTRACT(amount_map, '$.amount')) AS DECIMAL(20, 8)) AS amount;
+CAST(JSON_UNQUOTE(JSON_EXTRACT(amount, '$.amount')) AS DECIMAL(20, 8)) AS amount;
 ```
 
 4.  `Money.Ecto.Query.API` has helpers that filter, sum and average money in an Ecto query. For MySQL, add `use Money.Ecto.Query.API, adapter: Money.Ecto.Query.API.Map.MySQL` to the module, and see [the limits on amounts in MySQL](https://hexdocs.pm/ex_money_sql/Money.Ecto.Query.API.html#module-amounts-in-mysql).

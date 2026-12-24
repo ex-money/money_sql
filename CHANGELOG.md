@@ -4,7 +4,7 @@
 
 ## Money_SQL v2.4.0
 
-This is the changelog for Money_SQL v2.4.0, which is not yet released.
+This is the changelog for Money_SQL v2.4.0 released on December 24th, 2026.
 
 ### Fixed
 
